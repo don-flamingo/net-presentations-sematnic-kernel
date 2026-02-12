@@ -9,25 +9,7 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.Configure<LlmOptions>(
     builder.Configuration.GetSection(LlmOptions.SectionName));
 
-builder.Services.AddSingleton<Kernel>(sp =>
-{
-    var settings = sp.GetRequiredService<IOptions<LlmOptions>>().Value;
-
-    var kernelBuilder = Kernel.CreateBuilder();
-    
-    // Different providers are here! OpenAi, Azure, Bedrock, Gemini & others...
-    kernelBuilder.AddOpenAIChatCompletion(
-        modelId: settings.ModelId,
-        apiKey: settings.ApiKey,
-        // Keyed as Domain User Case
-        serviceId: null);
-
-    return kernelBuilder.Build();
-});
-
-builder.Services.AddSingleton<IPromptExecutionSettingsFactory, PromptExecutionSettingsFactory>();
-
-builder.Services.AddSingleton(new UserContext
+builder.Services.AddScoped(_ => new UserContext
 {
     FirstName = "Patryk",
     LastName = "Roguszewski",
@@ -35,9 +17,31 @@ builder.Services.AddSingleton(new UserContext
     ShoppingCart = []
 });
 
-builder.Services.AddSingleton<Chat>();
+builder.Services.AddScoped<TechShopPlugin>();
+
+builder.Services.AddSingleton<IPromptExecutionSettingsFactory, PromptExecutionSettingsFactory>();
+
+builder.Services.AddScoped(sp =>
+{
+    var settings = sp.GetRequiredService<IOptions<LlmOptions>>().Value;
+
+    var kernelBuilder = Kernel.CreateBuilder();
+
+    kernelBuilder.AddOpenAIChatCompletion(
+        modelId: settings.ModelId,
+        apiKey: settings.ApiKey);
+
+    var kernel = kernelBuilder.Build();
+
+    kernel.Plugins.AddFromType<TechShopPlugin>("TechShop", sp);
+
+    return kernel;
+});
+
+builder.Services.AddScoped<Chat>();
 
 var host = builder.Build();
 
-var chatService = host.Services.GetRequiredService<Chat>();
-await chatService.RunAsync();
+using var scope = host.Services.CreateScope();
+var chat = scope.ServiceProvider.GetRequiredService<Chat>();
+await chat.RunAsync();
