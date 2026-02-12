@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "name": "NVIDIA GeForce RTX 4090",
+    "category": "GPU",
+    "price": 1599.99,
+    "stock": 5,
+    "description": "24GB GDDR6X, top-tier gaming and AI performance"
+  },
+  {
+    "id": 2,
+    "name": "AMD Ryzen 9 7950X",
+    "category": "CPU",
+    "price": 549.99,
+    "stock": 12,
+    "description": "16 cores, 32 threads, 5.7GHz boost clock"
+  },
+  {
+    "id": 3,
+    "name": "Intel Core i7-14700K",
+    "category": "CPU",
+    "price": 399.99,
+    "stock": 20,
+    "description": "20 cores (8P+12E), 5.6GHz boost clock"
+  },
+  {
+    "id": 4,
+    "name": "Corsair Vengeance DDR5 32GB (2x16GB)",
+    "category": "RAM",
+    "price": 109.99,
+    "stock": 50,
+    "description": "DDR5-6000 CL30, Intel XMP 3.0 ready"
+  },
+  {
+    "id": 5,
+    "name": "Samsung 990 Pro 2TB NVMe SSD",
+    "category": "Storage",
+    "price": 169.99,
+    "stock": 30,
+    "description": "PCIe 4.0 x4, 7450/6900 MB/s read/write"
+  },
+  {
+    "id": 6,
+    "name": "ASUS ROG Strix Z790-E",
+    "category": "Motherboard",
+    "price": 399.99,
+    "stock": 8,
+    "description": "LGA 1700, DDR5, WiFi 6E, PCIe 5.0"
+  },
+  {
+    "id": 7,
+    "name": "Lenovo ThinkPad X1 Carbon Gen 12",
+    "category": "Laptop",
+    "price": 1449.99,
+    "stock": 10,
+    "description": "Intel Ultra 7, 16GB RAM, 512GB SSD, 14\" 2.8K OLED"
+  },
+  {
+    "id": 8,
+    "name": "ASUS ROG Zephyrus G16",
+    "category": "Laptop",
+    "price": 1999.99,
+    "stock": 6,
+    "description": "Intel i9-14900HX, RTX 4070, 16\" QHD+ 240Hz"
+  },
+  {
+    "id": 9,
+    "name": "Corsair RM850x PSU",
+    "category": "PSU",
+    "price": 139.99,
+    "stock": 25,
+    "description": "850W, 80+ Gold, fully modular, ATX 3.0"
+  },
+  {
+    "id": 10,
+    "name": "NZXT H7 Flow Mid-Tower Case",
+    "category": "Case",
+    "price": 129.99,
+    "stock": 15,
+    "description": "ATX, tempered glass, optimized airflow"
+  }
+]

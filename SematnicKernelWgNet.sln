@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "01_Chat", "01_Chat\01_Chat.csproj", "{C8F39E8D-4C50-4047-A24C-B7922316B0C9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "02_InteractiveChat", "02_InteractiveChat\02_InteractiveChat.csproj", "{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C8F39E8D-4C50-4047-A24C-B7922316B0C9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C8F39E8D-4C50-4047-A24C-B7922316B0C9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C8F39E8D-4C50-4047-A24C-B7922316B0C9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C8F39E8D-4C50-4047-A24C-B7922316B0C9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
