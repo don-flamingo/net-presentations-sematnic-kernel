@@ -36,13 +36,13 @@ public class User
         }
     }
 
-    public bool RemoveFromCart(Guid productId)
+    public ShoppingCartItem? RemoveFromCart(Guid productId)
     {
         var item = ShoppingCart.FirstOrDefault(i => i.ProductId == productId);
-        if (item is null) return false;
+        if (item is null) return item;
 
         ShoppingCart.Remove(item);
-        return true;
+        return item;
     }
 
     public void ClearCart()

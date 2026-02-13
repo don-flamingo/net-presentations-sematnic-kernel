@@ -52,6 +52,9 @@ public class TechShopPlugin(TechShopDbContext dbContext, TimeProvider timeProvid
         var user = GetUser(kernel);
         var item = ShoppingCartItem.Create(user.Id, product.Id, product.Name, quantity, product.Price);
         user.AddToCart(item);
+        
+        if (user.ShoppingCart.Contains(item))
+            dbContext.Add(item);
 
         return $"Added {quantity}x {product.Name} to cart.";
     }
@@ -89,7 +92,10 @@ public class TechShopPlugin(TechShopDbContext dbContext, TimeProvider timeProvid
         if (item is null)
             return "Product not found in cart.";
 
-        user.RemoveFromCart(productId);
+        var shopItem = user.RemoveFromCart(productId);
+        if (shopItem is null) return "Product not found in cart.";
+      
+        dbContext.Remove(shopItem);
 
         return $"Removed {item.ProductName} from cart.";
     }
