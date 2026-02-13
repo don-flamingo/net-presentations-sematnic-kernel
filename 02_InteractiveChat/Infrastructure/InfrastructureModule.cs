@@ -1,3 +1,4 @@
+using _02_InteractiveChat.Infrastructure.Langfuse;
 using _02_InteractiveChat.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ public static class InfrastructureModule
     {
         services.Configure<DatabaseOptions>(configuration.GetSection(DatabaseOptions.SectionName));
         services.AddPersistence();
+        services.AddLlmEngineeringPlatformModule(configuration);
 
         return services;
     }

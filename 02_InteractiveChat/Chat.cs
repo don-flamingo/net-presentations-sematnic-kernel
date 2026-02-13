@@ -4,6 +4,7 @@ using _02_InteractiveChat.Infrastructure.Persistence.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
+using _02_InteractiveChat.Infrastructure.Langfuse;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 
@@ -271,7 +272,7 @@ namespace _02_InteractiveChat;
 // }
 #endregion
 
-#region Interactive Chat / Tool simulation / Filters
+#region Interactive Chat / Tool simulation / Filters / Engineering Platform
 public class Chat(
     IOptions<LlmOptions> options,
     Kernel kernel,
@@ -304,7 +305,7 @@ public class Chat(
     public async Task RunAsync()
     {
         var userId = UserSeeder.DefaultUserId;
-        Guid? sessionId = new Guid("c9ca9e60-e9a7-4fac-950b-8b18a0b02480");
+        Guid? sessionId = null;
 
         var user = await dbContext.Users
             .Include(u => u.ShoppingCart)
@@ -380,15 +381,18 @@ public class Chat(
             Console.Write("AI> ");
 
             var fullResponse = string.Empty;
-            await foreach (var chunk in chatService.GetStreamingChatMessageContentsAsync(chatHistory, executionSettings, kernel))
-            {
-                Console.Write(chunk.Content);
-                fullResponse += chunk.Content;
-            }
-            
-            Console.WriteLine();
 
-            chatHistory.AddAssistantMessage(fullResponse);
+            using (var rootActivity = LangfuseTracing.Start("UwGroup:Chat", sessionId: session.Id, userId: user.Id))
+            {
+                await foreach (var chunk in chatService.GetStreamingChatMessageContentsAsync(chatHistory,
+                                   executionSettings, kernel))
+                {
+                    Console.Write(chunk.Content);
+                    fullResponse += chunk.Content;
+                }
+
+                chatHistory.AddAssistantMessage(fullResponse);
+            }
 
             var now = timeProvider.GetUtcNow();
             for (var i = countBeforeExchange; i < chatHistory.Count; i++)

@@ -39,6 +39,7 @@ builder.Services.AddScoped(sp =>
 builder.Services.AddScoped<Chat>();
 
 var host = builder.Build();
+await host.StartAsync();
 
 // Auto-migrate and seed
 using (var initScope = host.Services.CreateScope())
@@ -50,3 +51,5 @@ using (var initScope = host.Services.CreateScope())
 using var scope = host.Services.CreateScope();
 var chat = scope.ServiceProvider.GetRequiredService<Chat>();
 await chat.RunAsync();
+
+await host.StopAsync();
