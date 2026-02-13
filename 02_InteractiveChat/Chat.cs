@@ -3,6 +3,7 @@ using _02_InteractiveChat.Infrastructure.Persistence;
 using _02_InteractiveChat.Infrastructure.Persistence.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 
@@ -270,7 +271,7 @@ namespace _02_InteractiveChat;
 // }
 #endregion
 
-#region Interactive Chat / Tool simulation
+#region Interactive Chat / Tool simulation / Filters
 public class Chat(
     IOptions<LlmOptions> options,
     Kernel kernel,
@@ -298,12 +299,6 @@ public class Chat(
         - If the cart has items, briefly acknowledge them when relevant
         - For support tickets, always gather enough detail before creating one
         - Always be polite, concise and use the customer's first name
-
-        ---
-        ## Current session context
-        - Customer: {{$firstName}} {{$lastName}}
-        - Email: {{$email}}
-        - Shopping cart: {{$shoppingCart}}
         """;
 
     public async Task RunAsync()
@@ -317,6 +312,9 @@ public class Chat(
             .FirstAsync(u => u.Id == userId);
         
         kernel.Data[KernelDataKeys.User] = user;
+        
+        // ADD KERNAL FUNCTION INVOCATION FILTER
+        kernel.AutoFunctionInvocationFilters.Add(new InteractiveChatFilter());
 
         Console.WriteLine($"Model: {_options.ModelId}");
         Console.WriteLine($"Welcome, {user.FirstName}! Type 'exit' to quit.");
@@ -328,11 +326,34 @@ public class Chat(
         var isNewSession = session.Messages.Count == 0;
         if (isNewSession)
         {
-            var systemMessage = BuildSystemMessage(user);
             var now = timeProvider.GetUtcNow();
             var systemTimestamped = InteractiveChatMessageContent.CreateFrom(
-                AuthorRole.System, systemMessage, now);
+                AuthorRole.System, SystemPrompt, now);
             session.AddMessage(systemTimestamped, now);
+
+            var userIdArgs = new Dictionary<string, object?> { ["user_id"] = user.Id };
+            var simulations = new List<ToolSimulation>
+            {
+                new("get_current_date", null, now.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")),
+                new("get_language", null, "pl"),
+                new("get_customer_context", userIdArgs,
+                    new UserDto(user.FirstName, user.LastName, user.Email)),
+            };
+
+            if (user.ShoppingCart.Count > 0)
+            {
+                simulations.Add(new ToolSimulation("get_cart", userIdArgs,
+                    user.ShoppingCart.Select(i =>
+                        new ShoppingCartItemDto(i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.Quantity * i.UnitPrice))
+                        .ToList()));
+            }
+
+            var (assistantMsg, toolMsgs) = CreateToolSimulationMessages(now, [.. simulations]);
+
+            session.AddMessage(assistantMsg, now);
+            foreach (var toolMsg in toolMsgs)
+                session.AddMessage(toolMsg, now);
+
             await dbContext.SaveChangesAsync();
         }
 
@@ -393,13 +414,49 @@ public class Chat(
         }
     }
 
-    private static string BuildSystemMessage(User user) => SystemPrompt
-            .Replace("{{$firstName}}", user.FirstName)
-            .Replace("{{$lastName}}", user.LastName)
-            .Replace("{{$email}}", user.Email)
-            .Replace("{{$shoppingCart}}", user.ShoppingCart.Count == 0
-                ? "empty"
-                : string.Join(", ", user.ShoppingCart.Select(i => $"{i.Quantity}x {i.ProductName}")));
+    private record ToolSimulation(string FunctionName, Dictionary<string, object?>? Arguments, object Result);
+
+    private static (InteractiveChatMessageContent AssistantMsg, List<InteractiveChatMessageContent> ToolMsgs)
+        CreateToolSimulationMessages(DateTimeOffset now, params ToolSimulation[] simulations)
+    {
+        var functionCalls = new List<KernelContent>();
+        var toolMsgs = new List<InteractiveChatMessageContent>();
+
+        foreach (var sim in simulations)
+        {
+            var callId = Guid.NewGuid().ToString("N")[..8];
+
+            KernelArguments? args = null;
+            if (sim.Arguments is not null)
+            {
+                args = [];
+                foreach (var (key, value) in sim.Arguments)
+                    args[key] = value;
+            }
+
+            functionCalls.Add(new FunctionCallContent(
+                functionName: sim.FunctionName,
+                pluginName: null,
+                id: callId,
+                arguments: args));
+
+            var resultJson = sim.Result is string s ? s : JsonSerializer.Serialize(sim.Result);
+
+            toolMsgs.Add(InteractiveChatMessageContent.CreateFrom(
+                AuthorRole.Tool,
+                [(KernelContent)new FunctionResultContent(
+                    functionName: sim.FunctionName,
+                    pluginName: null,
+                    callId: callId,
+                    result: resultJson)],
+                now));
+        }
+
+        var assistantMsg = InteractiveChatMessageContent.CreateFrom(
+            AuthorRole.Assistant, functionCalls, now);
+
+        return (assistantMsg, toolMsgs);
+    }
 
     private async Task<ChatSession> LoadOrCreateSessionAsync(Guid userId, Guid? sessionId)
     {
@@ -449,6 +506,22 @@ public class Chat(
         var timestamped = InteractiveChatMessageContent.CreateFrom(
             summaryMsg, summaryNow, isSummary: true);
         session.AddMessage(timestamped, summaryNow);
+    }
+    
+    private sealed class InteractiveChatFilter: IAutoFunctionInvocationFilter
+    {
+        public async Task OnAutoFunctionInvocationAsync(
+            AutoFunctionInvocationContext context,
+            Func<AutoFunctionInvocationContext, Task> next)
+        {
+            Console.WriteLine($"Invoking {context.Function.Name}...");
+
+            await next(context);
+            
+            Console.WriteLine();
+            Console.WriteLine($"Function returned: {context.Result.GetValue<object>()?.GetType()}");
+            Console.WriteLine();
+        }
     }
 }
 #endregion

@@ -13,9 +13,6 @@ public class PromptExecutionSettingsFactory : IPromptExecutionSettingsFactory
 {
     public PromptExecutionSettings Create()
     {
-        return new OpenAIPromptExecutionSettings
-        {
-            FunctionChoiceBehavior = FunctionChoiceBehavior.Auto()
-        };
+        return new OpenAIPromptExecutionSettings();
     }
 }
