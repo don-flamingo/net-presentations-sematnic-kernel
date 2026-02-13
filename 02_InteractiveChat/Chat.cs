@@ -446,14 +446,17 @@ public class Chat(
 
             var resultJson = sim.Result is string s ? s : JsonSerializer.Serialize(sim.Result);
 
-            toolMsgs.Add(InteractiveChatMessageContent.CreateFrom(
+            var toolMsg = InteractiveChatMessageContent.CreateFrom(
                 AuthorRole.Tool,
                 [(KernelContent)new FunctionResultContent(
                     functionName: sim.FunctionName,
                     pluginName: null,
                     callId: callId,
                     result: resultJson)],
-                now));
+                now);
+            toolMsg.AuthorName = sim.FunctionName;
+            toolMsg.Content = resultJson;
+            toolMsgs.Add(toolMsg);
         }
 
         var assistantMsg = InteractiveChatMessageContent.CreateFrom(

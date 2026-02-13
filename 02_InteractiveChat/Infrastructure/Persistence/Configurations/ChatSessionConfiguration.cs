@@ -167,7 +167,15 @@ public class ChatSessionConfiguration : IEntityTypeConfiguration<ChatSession>
                 callId: fr.CallId,
                 result: fr.Result));
 
-        return InteractiveChatMessageContent.CreateFrom(role, items, d.SentAt, d.IsSummary);
+        var msg = InteractiveChatMessageContent.CreateFrom(role, items, d.SentAt, d.IsSummary);
+
+        if (d.FunctionResults!.Count == 1)
+        {
+            msg.AuthorName = d.FunctionResults[0].FunctionName;
+            msg.Content = d.FunctionResults[0].Result;
+        }
+
+        return msg;
     }
 
     private static List<FunctionCallDto>? TryDeserializeLegacyFunctionCalls(string content)
