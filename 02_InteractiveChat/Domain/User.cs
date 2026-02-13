@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace _02_InteractiveChat.Domain;
 
 public class User
@@ -9,16 +7,15 @@ public class User
     public string LastName { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
 
-    [JsonInclude]
     public List<ShoppingCartItem> ShoppingCart { get; private set; } = [];
 
     private User() { }
 
-    public static User Create(string firstName, string lastName, string email)
+    public static User Create(string firstName, string lastName, string email, Guid? id = null)
     {
         return new User
         {
-            Id = Guid.NewGuid(),
+            Id = id ?? Guid.NewGuid(),
             FirstName = firstName,
             LastName = lastName,
             Email = email,
@@ -37,8 +34,6 @@ public class User
         {
             ShoppingCart.Add(item);
         }
-
-        ShoppingCart = ShoppingCart.ToList();
     }
 
     public bool RemoveFromCart(Guid productId)
@@ -47,12 +42,11 @@ public class User
         if (item is null) return false;
 
         ShoppingCart.Remove(item);
-        ShoppingCart = ShoppingCart.ToList();
         return true;
     }
 
     public void ClearCart()
     {
-        ShoppingCart = [];
+        ShoppingCart.Clear();
     }
 }

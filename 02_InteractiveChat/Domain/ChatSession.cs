@@ -8,7 +8,7 @@ public class ChatSession
     public Guid UserId { get; private set; }
 
     [JsonInclude]
-    public List<TimestampedChatMessageContent> Messages { get; private set; } = [];
+    public List<InteractiveChatMessageContent> Messages { get; private set; } = [];
 
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset LastMessagedAt { get; private set; }
@@ -27,7 +27,7 @@ public class ChatSession
         };
     }
 
-    public void AddMessage(TimestampedChatMessageContent message, DateTimeOffset now)
+    public void AddMessage(InteractiveChatMessageContent message, DateTimeOffset now)
     {
         Messages.Add(message);
         Messages = Messages.ToList();

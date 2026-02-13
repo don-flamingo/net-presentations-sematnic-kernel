@@ -1,8 +1,6 @@
 using _02_InteractiveChat;
-using _02_InteractiveChat.Domain;
 using _02_InteractiveChat.Infrastructure;
 using _02_InteractiveChat.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -16,12 +14,6 @@ builder.Services.Configure<LlmOptions>(
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddInfrastructure(builder.Configuration);
-
-builder.Services.AddScoped(sp =>
-{
-    var db = sp.GetRequiredService<TechShopDbContext>();
-    return db.Users.First();
-});
 
 builder.Services.AddScoped<TechShopPlugin>();
 

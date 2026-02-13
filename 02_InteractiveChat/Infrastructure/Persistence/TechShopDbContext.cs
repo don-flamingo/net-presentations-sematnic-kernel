@@ -8,6 +8,7 @@ public class TechShopDbContext(DbContextOptions<TechShopDbContext> options) : Db
     public DbSet<Product> Products => Set<Product>();
     public DbSet<User> Users => Set<User>();
     public DbSet<ChatSession> ChatSessions => Set<ChatSession>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

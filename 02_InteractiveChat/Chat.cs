@@ -1,5 +1,6 @@
 using _02_InteractiveChat.Domain;
 using _02_InteractiveChat.Infrastructure.Persistence;
+using _02_InteractiveChat.Infrastructure.Persistence.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
@@ -11,7 +12,6 @@ public class Chat(
     IOptions<LlmOptions> options,
     Kernel kernel,
     IPromptExecutionSettingsFactory executionSettingsFactory,
-    User user,
     TechShopDbContext dbContext,
     TimeProvider timeProvider)
 {
@@ -45,32 +45,31 @@ public class Chat(
 
     public async Task RunAsync()
     {
+        var userId = UserSeeder.DefaultUserId;
+        Guid? sessionId = new Guid("c9ca9e60-e9a7-4fac-950b-8b18a0b02480");
+
+        var user = await dbContext.Users.Include(u => u.ShoppingCart).FirstAsync(u => u.Id == userId);
+        kernel.Data[KernelDataKeys.User] = user;
+
         Console.WriteLine($"Model: {_options.ModelId}");
         Console.WriteLine($"Welcome, {user.FirstName}! Type 'exit' to quit.");
         Console.WriteLine();
 
         var chatService = kernel.GetRequiredService<IChatCompletionService>();
-        var chatHistory = new ChatHistory();
 
-        var session = await LoadOrCreateSessionAsync();
-
-        var systemMessage = SystemPrompt
-            .Replace("{{$firstName}}", user.FirstName)
-            .Replace("{{$lastName}}", user.LastName)
-            .Replace("{{$email}}", user.Email)
-            .Replace("{{$shoppingCart}}", user.ShoppingCart.Count == 0
-                ? "empty"
-                : string.Join(", ", user.ShoppingCart.Select(i => $"{i.Quantity}x {i.ProductName}")));
-
-        chatHistory.AddSystemMessage(systemMessage);
-
-        // Restore previous messages from the session
-        foreach (var msg in session.Messages)
+        var session = await LoadOrCreateSessionAsync(user.Id, sessionId);
+        var isNewSession = session.Messages.Count == 0;
+        if (isNewSession)
         {
-            chatHistory.Add(new ChatMessageContent(msg.Role, msg.Content));
+            var systemMessage = BuildSystemMessage(user);
+            var now = timeProvider.GetUtcNow();
+            var systemTimestamped = InteractiveChatMessageContent.CreateFrom(
+                AuthorRole.System, systemMessage, now);
+            session.AddMessage(systemTimestamped, now);
+            await dbContext.SaveChangesAsync();
         }
 
-        // Summarization reducer — keeps last 10 messages, with 2-message threshold window
+        var chatHistory = BuildChatHistory(session);
         var reducer = new ChatHistorySummarizationReducer(chatService, targetCount: 10, thresholdCount: 2);
 
         while (true)
@@ -79,14 +78,14 @@ public class Chat(
             var input = Console.ReadLine();
 
             if (string.IsNullOrWhiteSpace(input) || input.Equals("exit", StringComparison.OrdinalIgnoreCase))
+            {
+                await dbContext.SaveChangesAsync();
                 break;
-
-            var now = timeProvider.GetUtcNow();
+            }
+            
+            var countBeforeExchange = chatHistory.Count;
 
             chatHistory.AddUserMessage(input);
-
-            var userMessage = TimestampedChatMessageContent.Create(AuthorRole.User, input, now);
-            session.AddMessage(userMessage, now);
 
             var executionSettings = executionSettingsFactory.Create();
 
@@ -98,39 +97,91 @@ public class Chat(
                 Console.Write(chunk.Content);
                 fullResponse += chunk.Content;
             }
+            
+            Console.WriteLine();
 
             chatHistory.AddAssistantMessage(fullResponse);
 
-            var assistantNow = timeProvider.GetUtcNow();
-            var assistantMessage = TimestampedChatMessageContent.Create(AuthorRole.Assistant, fullResponse, assistantNow);
-            session.AddMessage(assistantMessage, assistantNow);
-
+            var now = timeProvider.GetUtcNow();
+            for (var i = countBeforeExchange; i < chatHistory.Count; i++)
+            {
+                var msg = chatHistory[i];
+                var timestamped = InteractiveChatMessageContent.CreateFrom(msg, now);
+                session.AddMessage(timestamped, now);
+            }
+            
+            var wasReduced = await chatHistory.ReduceInPlaceAsync(reducer, CancellationToken.None);
+            if (wasReduced)
+            {
+                var summaryMsg = chatHistory.LastOrDefault(m => m.Metadata?.ContainsKey(ChatHistorySummarizationReducer.SummaryMetadataKey) == true);
+                if (summaryMsg is not null)
+                {
+                    AddSummaryMsg(summaryMsg, session);
+                }
+            }
+            
             await dbContext.SaveChangesAsync();
-
-            // Summarize if history grows too large
-            await chatHistory.ReduceInPlaceAsync(reducer, CancellationToken.None);
-
-            Console.WriteLine();
+            
             Console.WriteLine();
         }
     }
 
-    private async Task<ChatSession> LoadOrCreateSessionAsync()
-    {
-        var session = await dbContext.ChatSessions
-            .Where(s => s.UserId == user.Id)
-            .OrderByDescending(s => s.LastMessagedAt)
-            .FirstOrDefaultAsync();
+    private static string BuildSystemMessage(User user) => SystemPrompt
+            .Replace("{{$firstName}}", user.FirstName)
+            .Replace("{{$lastName}}", user.LastName)
+            .Replace("{{$email}}", user.Email)
+            .Replace("{{$shoppingCart}}", user.ShoppingCart.Count == 0
+                ? "empty"
+                : string.Join(", ", user.ShoppingCart.Select(i => $"{i.Quantity}x {i.ProductName}")));
 
-        if (session is not null)
-            return session;
+    private async Task<ChatSession> LoadOrCreateSessionAsync(Guid userId, Guid? sessionId)
+    {
+        if (sessionId.HasValue)
+        {
+            var existing = await dbContext.ChatSessions.FindAsync(sessionId.Value);
+            if (existing is not null)
+                return existing;
+        }
 
         var now = timeProvider.GetUtcNow();
-        session = ChatSession.Create(user.Id, now);
+        var session = ChatSession.Create(userId, now);
         dbContext.ChatSessions.Add(session);
         await dbContext.SaveChangesAsync();
 
         return session;
+    }
+
+    private static ChatHistory BuildChatHistory(ChatSession session)
+    {
+        var chatHistory = new ChatHistory();
+        var messages = session.Messages;
+
+        var systemMsg = messages.FirstOrDefault(m => m.Role == AuthorRole.System);
+        if (systemMsg is not null)
+        {
+            chatHistory.AddSystemMessage(systemMsg.Content ?? string.Empty);
+        }
+
+        var lastSummaryIndex = messages.FindLastIndex(m => m.IsSummary);
+
+        var conversationMessages = lastSummaryIndex >= 0
+            ? messages.Skip(lastSummaryIndex)
+            : messages.Where(m => m.Role != AuthorRole.System);
+
+        foreach (var msg in conversationMessages)
+        {
+            chatHistory.Add(msg);
+        }
+
+        return chatHistory;
+    }
+    
+    private void AddSummaryMsg(ChatMessageContent summaryMsg, ChatSession session)
+    {
+        var summaryNow = timeProvider.GetUtcNow();
+        var timestamped = InteractiveChatMessageContent.CreateFrom(
+            summaryMsg, summaryNow, isSummary: true);
+        session.AddMessage(timestamped, summaryNow);
     }
 }
 
@@ -141,46 +192,24 @@ public class Chat(
 //
 //     public async Task RunAsync()
 //     {
-//         Console.WriteLine($"Model: {_options.ModelId}");
-//         Console.WriteLine($"Welcome, {userContext.FirstName}! Type 'exit' to quit.");
-//         Console.WriteLine();
-//
 //         var chatService = kernel.GetRequiredService<IChatCompletionService>();
 //         var chatHistory = new ChatHistory();
-//
-//         var systemMessage = SystemPrompt
-//             .Replace("{{$firstName}}", userContext.FirstName)
-//             .Replace("{{$lastName}}", userContext.LastName)
-//             .Replace("{{$email}}", userContext.Email)
-//             .Replace("{{$shoppingCart}}", userContext.ShoppingCart.Count == 0
-//                 ? "empty"
-//                 : string.Join(", ", userContext.ShoppingCart.Select(i => $"{i.Quantity}x {i.ProductName}")));
-//
 //         chatHistory.AddSystemMessage(systemMessage);
-//
 //         while (true)
 //         {
 //             Console.Write("You> ");
 //             var input = Console.ReadLine();
-//
-//             if (string.IsNullOrWhiteSpace(input) || input.Equals("exit", StringComparison.OrdinalIgnoreCase))
-//                 break;
-//
+//             if (string.IsNullOrWhiteSpace(input) || input.Equals("exit", StringComparison.OrdinalIgnoreCase)) break;
 //             chatHistory.AddUserMessage(input);
-//
 //             var executionSettings = executionSettingsFactory.Create();
-//
 //             Console.Write("AI> ");
-//
 //             var fullResponse = string.Empty;
 //             await foreach (var chunk in chatService.GetStreamingChatMessageContentsAsync(chatHistory, executionSettings, kernel))
 //             {
 //                 Console.Write(chunk.Content);
 //                 fullResponse += chunk.Content;
 //             }
-//
 //             chatHistory.AddAssistantMessage(fullResponse);
-//
 //             Console.WriteLine();
 //             Console.WriteLine();
 //         }
