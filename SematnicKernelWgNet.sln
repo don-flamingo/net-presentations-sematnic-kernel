@@ -4,6 +4,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "01_Chat", "01_Chat\01_Chat.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "02_InteractiveChat", "02_InteractiveChat\02_InteractiveChat.csproj", "{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "03_AgenticChat", "03_AgenticChat\03_AgenticChat.csproj", "{1F371CB0-AB47-45EB-8719-E92E057F889A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +20,9 @@ Global
 		{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A32971E8-DF96-4DD2-8BB7-41C97E141AB3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1F371CB0-AB47-45EB-8719-E92E057F889A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1F371CB0-AB47-45EB-8719-E92E057F889A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1F371CB0-AB47-45EB-8719-E92E057F889A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1F371CB0-AB47-45EB-8719-E92E057F889A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
