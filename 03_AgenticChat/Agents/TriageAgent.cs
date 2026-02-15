@@ -29,6 +29,7 @@ public static class TriageAgent
         return new ChatCompletionAgent
         {
             Name = AgentName,
+            Description = "Triage assistant that greets customers, classifies intent and routes to the appropriate specialist.",
             Instructions = instructions,
             Kernel = kernel,
             Arguments = new KernelArguments(

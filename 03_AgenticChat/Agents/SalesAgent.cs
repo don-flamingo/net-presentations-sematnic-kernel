@@ -36,6 +36,8 @@ public static class SalesAgent
         return new ChatCompletionAgent
         {
             Name = AgentName,
+            // MUST HAVE: https://github.com/microsoft/semantic-kernel/issues/12987
+            Description = "Sales specialist for cart management and order placement.",
             Instructions = instructions,
             Kernel = kernel,
             Arguments = new KernelArguments(

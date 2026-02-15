@@ -35,10 +35,11 @@ public static class StockAgent
             If the customer wants to add a product to cart or place an order, hand off to Sales.
             If the customer has issues (returns, defects, tickets), hand off to Support.
             """;
-
+ 
         return new ChatCompletionAgent
         {
             Name = AgentName,
+            Description = "Product catalog specialist for browsing, searching, details and recommendations.",
             Instructions = instructions,
             Kernel = kernel,
             Arguments = new KernelArguments(

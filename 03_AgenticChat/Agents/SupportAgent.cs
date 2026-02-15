@@ -38,6 +38,7 @@ public static class SupportAgent
         return new ChatCompletionAgent
         {
             Name = AgentName,
+            Description = "Customer support specialist for issues, returns, defects, delivery problems and tickets.",
             Instructions = instructions,
             Kernel = kernel,
             Arguments = new KernelArguments(

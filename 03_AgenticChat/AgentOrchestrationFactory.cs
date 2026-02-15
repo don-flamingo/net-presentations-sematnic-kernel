@@ -1,5 +1,7 @@
 using _03_AgenticChat.Agents;
 using _03_AgenticChat.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.Agents.Orchestration;
@@ -10,7 +12,8 @@ namespace _03_AgenticChat;
 
 public class AgentOrchestrationFactory(
     IOptions<LlmOptions> llmOptions,
-    IServiceProvider serviceProvider)
+    IServiceProvider serviceProvider,
+    ILoggerFactory loggerFactory)
 {
     public (HandoffOrchestration<ChatHistory, string> Orchestration, IChatCompletionService ChatService) Create(
         User user,
@@ -20,7 +23,7 @@ public class AgentOrchestrationFactory(
         var settings = llmOptions.Value;
 
         // Build base kernel once — agents clone it
-        var baseKernel = BuildBaseKernel(settings);
+        var baseKernel = BuildBaseKernel(settings, loggerFactory);
         var chatService = baseKernel.GetRequiredService<IChatCompletionService>();
 
         // Set user context on base kernel (clones inherit Data)
@@ -52,14 +55,17 @@ public class AgentOrchestrationFactory(
         var orchestration = new HandoffOrchestration<ChatHistory, string>(handoffs, triageAgent, stockAgent, salesAgent, supportAgent)
         {
             StreamingResponseCallback = streamingCallback,
+            LoggerFactory = baseKernel.LoggerFactory
         };
 
         return (orchestration, chatService);
     }
 
-    private static Kernel BuildBaseKernel(LlmOptions settings)
+    private static Kernel BuildBaseKernel(LlmOptions settings, ILoggerFactory loggerFactory)
     {
         var builder = Kernel.CreateBuilder();
+        builder.Services.AddSingleton(loggerFactory);
+        builder.Services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         builder.AddOpenAIChatCompletion(
             modelId: settings.ModelId,
             apiKey: settings.ApiKey);

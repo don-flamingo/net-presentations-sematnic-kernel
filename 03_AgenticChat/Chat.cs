@@ -44,11 +44,17 @@ public class Chat(
                 }
 
                 lastAgent = authorName;
+                Console.Write($"{authorName}: ");
             }
 
             if (!isFinal && !string.IsNullOrEmpty(response.Content))
             {
                 Console.Write(response.Content);
+            }
+
+            if (!isFinal)
+            {
+                return ValueTask.CompletedTask;
             }
 
             return ValueTask.CompletedTask;
