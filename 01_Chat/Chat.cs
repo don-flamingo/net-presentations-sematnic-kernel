@@ -82,7 +82,7 @@ public class Chat(IOptions<LlmOptions> options, Kernel kernel, IPromptExecutionS
         {
             Console.Write("You> ");
 
-            var executionSettings = executionSettingsFactory.Create();
+            var executionSettings = executionSettingsFactory.Create<WeatherInfo>();
             var input = Console.ReadLine();
 
             if (string.IsNullOrWhiteSpace(input) || input.Equals("exit", StringComparison.OrdinalIgnoreCase))
@@ -90,13 +90,15 @@ public class Chat(IOptions<LlmOptions> options, Kernel kernel, IPromptExecutionS
 
             Console.Write("AI> ");
 
-            await foreach (var chunk in kernel.InvokePromptStreamingAsync<string>(input, new KernelArguments(executionSettings)))
-            {
-                Console.Write(chunk);
-            }
+            var result = await kernel.InvokePromptAsync(input, new KernelArguments(executionSettings));
+            var info = System.Text.Json.JsonSerializer.Deserialize<WeatherInfo>(result.ToString());
 
             Console.WriteLine();
             Console.WriteLine();
         }
     }
 }
+
+public sealed record WeatherInfo(string City, double Temperature, string Summary, Geo Location);
+
+public sealed record Geo(string Latitude, string Longitude);

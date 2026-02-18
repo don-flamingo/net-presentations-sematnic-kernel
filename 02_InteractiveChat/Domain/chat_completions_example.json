@@ -1,0 +1,173 @@
+{
+  "model": "gpt-4o",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a helpful TechShop assistant. You help customers search for products, manage their shopping cart, place orders, and handle support tickets. Always be polite and provide detailed product information when available. The current user is Jan Kowalski (jan.kowalski@example.com)."
+    },
+    {
+      "role": "user",
+      "content": "Cześć! Szukam jakiejś dobrej karty graficznej. Co macie w ofercie?"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_abc123def456",
+          "type": "function",
+          "function": {
+            "name": "product_search",
+            "arguments": "{\"query\": \"GPU\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_abc123def456",
+      "content": "[{\"Id\":\"d4f7a1b2-3c5e-4a8f-9b0d-1e2f3a4b5c6d\",\"Name\":\"NVIDIA GeForce RTX 4090\",\"Category\":\"GPU\",\"Price\":1599.99,\"Stock\":5,\"Description\":\"Flagship GPU with 24GB GDDR6X, ray tracing, DLSS 3.0\"},{\"Id\":\"e5a8b2c3-4d6f-5b9a-0c1e-2f3a4b5c6d7e\",\"Name\":\"AMD Radeon RX 7900 XTX\",\"Category\":\"GPU\",\"Price\":999.99,\"Stock\":12,\"Description\":\"High-end AMD GPU with 24GB GDDR6, great for 4K gaming\"},{\"Id\":\"f6b9c3d4-5e7a-6c0b-1d2f-3a4b5c6d7e8f\",\"Name\":\"NVIDIA GeForce RTX 4070 Ti\",\"Category\":\"GPU\",\"Price\":799.99,\"Stock\":20,\"Description\":\"Mid-high range GPU with 12GB GDDR6X, excellent price-to-performance\"}]"
+    },
+    {
+      "role": "assistant",
+      "content": "Cześć! Mamy w ofercie kilka świetnych kart graficznych:\n\n1. **NVIDIA GeForce RTX 4090** — 1 599,99 USD\n   - 24GB GDDR6X, ray tracing, DLSS 3.0\n   - Dostępność: 5 sztuk\n\n2. **AMD Radeon RX 7900 XTX** — 999,99 USD\n   - 24GB GDDR6, świetna do grania w 4K\n   - Dostępność: 12 sztuk\n\n3. **NVIDIA GeForce RTX 4070 Ti** — 799,99 USD\n   - 12GB GDDR6X, doskonały stosunek ceny do wydajności\n   - Dostępność: 20 sztuk\n\nCzy chciałbyś dodać którąś z nich do koszyka, albo dowiedzieć się więcej o konkretnym modelu?"
+    }
+  ],
+  
+  // Tools
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "product_search",
+        "description": "Search for products by name, category or keyword. Returns matching products with price and availability.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Search query: product name, category (GPU, CPU, RAM, Storage, Motherboard, Laptop, PSU, Case) or keyword"
+            }
+          },
+          "required": ["query"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_product_details",
+        "description": "Get detailed information about a specific product by its ID.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "productId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The product ID (GUID)"
+            }
+          },
+          "required": ["productId"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "add_to_cart",
+        "description": "Add a product to the user's shopping cart.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "productId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The product ID (GUID) to add"
+            },
+            "quantity": {
+              "type": "integer",
+              "default": 1,
+              "description": "Quantity to add"
+            }
+          },
+          "required": ["productId"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_cart",
+        "description": "View the current contents of the user's shopping cart with totals.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "remove_from_cart",
+        "description": "Remove a product from the user's shopping cart.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "productId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The product ID (GUID) to remove"
+            }
+          },
+          "required": ["productId"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "confirm_order",
+        "description": "Confirm and place the order for all items currently in the shopping cart.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_support_ticket",
+        "description": "Create a support ticket for issues like returns, defects, delivery problems, or general inquiries.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "type": "string",
+              "description": "Subject of the support ticket"
+            },
+            "description": {
+              "type": "string",
+              "description": "Detailed description of the issue"
+            }
+          },
+          "required": ["subject", "description"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_support_tickets",
+        "description": "List all support tickets for the current user.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    }
+  ]
+}
